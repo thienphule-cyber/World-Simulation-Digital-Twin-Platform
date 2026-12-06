@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World Simulator</title>
+  <!-- CesiumJS (3D globe), pinned to the version this frontend was tested with. Change it in the three URLs below to upgrade. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css">
+  <link rel="stylesheet" href="style.css">
+  <script>window.CESIUM_BASE_URL = "https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/";</script>
+  <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
+  <!-- Plotly (charts). Optional: without it the dashboards fall back to tables. -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <script src="main.js" defer></script>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">🌍 World Simulator</div>
+    <span id="pill-server" class="pill">…</span>
+    <span id="pill-scenario" class="pill"></span>
+    <span id="pill-ai" class="pill"></span>
+    <div class="spacer"></div>
+    <button id="btn-undo" class="icon" data-i18n-title="undo" title="Undo">↶</button>
+    <button id="btn-redo" class="icon" data-i18n-title="redo" title="Redo">↷</button>
+    <button id="btn-reset" data-i18n="reset">Reset</button>
+    
+    <button id="btn-key" class="icon" title="API key">🔑</button>
+  </header>
+
+  <aside id="sidebar">
+    <nav id="tabs">
+      <button data-tab="regions" class="active" data-i18n="tab_regions">Regions</button>
+      <button data-tab="modify" data-i18n="tab_modify">Modify</button>
+      <button data-tab="simulate" data-i18n="tab_sim">Simulate</button>
+      <button data-tab="insights" data-i18n="tab_insights">Insights</button>
+      <button data-tab="scenarios" data-i18n="tab_scen">Scenarios</button>
+    </nav>
+
+    <section id="panel-regions" class="panel active">
+      <div class="row">
+        <input id="region-search" type="search" data-i18n-ph="search" placeholder="Search…">
+        <select id="region-type">
+          <option value="polygon" data-i18n="t_polygon">Countries</option>
+          <option value="city" data-i18n="t_city">Cities</option>
+        </select>
+      </div>
+      <select id="region-continent"><option value="" data-i18n="all_continents">All continents</option></select>
+      <ul id="region-list" class="list"></ul>
+      <div id="region-info" class="card muted" data-i18n="click_hint">Click a region on the globe.</div>
+      <details open>
+        <summary data-i18n="layers">Layers</summary>
+        <label class="check"><input type="checkbox" id="layer-cities"> <span data-i18n="l_cities">Cities</span></label>
+        <label class="check"><input type="checkbox" id="layer-rivers"> <span data-i18n="l_rivers">Rivers</span></label>
+        <label class="check"><input type="checkbox" id="layer-lakes"> <span data-i18n="l_lakes">Lakes</span></label>
+        <label class="check"><input type="checkbox" id="layer-plates"> <span data-i18n="l_plates">Plate boundaries</span></label>
+        <label class="check"><input type="checkbox" id="layer-ghost" checked> <span data-i18n="l_ghost">Original outlines of moved regions</span></label>
+        <label class="check"><input type="checkbox" id="layer-light"> <span data-i18n="l_light">Day/night lighting</span></label>
+        <label class="field"><span data-i18n="color_by">Colour by</span>
+          <select id="color-by"><option value="continent" data-i18n="c_continent">Continent</option><option value="changed" data-i18n="c_changed">Changed regions</option><option value="metric" data-i18n="c_metric">Simulation metric</option></select>
+        </label>
+      </details>
+    </section>
+
+    <section id="panel-modify" class="panel">
+      <div class="card">
+        <div class="row between"><strong data-i18n="selection">Selection</strong><button id="sel-clear" class="small" data-i18n="clear">Clear</button></div>
+        <div id="selection" class="chips"></div>
+        <div class="row">
+          <select id="sel-continent"><option value="" data-i18n="add_continent">Add a whole continent…</option></select>
+          <button id="sel-add-continent" class="small">+</button>
+        </div>
+      </div>
+      <label class="field"><span data-i18n="policy">When regions overlap</span>
+        <select id="policy">
+          <option value="ask_user" data-i18n="p_ask">Ask me</option>
+          <option value="keep_moved" data-i18n="p_moved">Moved region wins</option>
+          <option value="keep_original" data-i18n="p_orig">Existing regions win</option>
+          <option value="merge" data-i18n="p_merge">Keep a shared zone</option>
+          <option value="reject" data-i18n="p_reject">Reject the change</option>
+        </select>
+      </label>
+      <fieldset><legend data-i18n="relocate">Relocate (rigid)</legend>
+        <div class="row">
+          <label class="field"><span>Lon</span><input id="rel-lon" type="number" step="any" min="-180" max="180" value="0"></label>
+          <label class="field"><span>Lat</span><input id="rel-lat" type="number" step="any" min="-90" max="90" value="0"></label>
+          <label class="field"><span data-i18n="spin">Spin °</span><input id="rel-rot" type="number" step="any" value="0"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="rel-children" checked> <span data-i18n="children">Move cities, rivers and lakes too</span></label>
+        <div class="row"><button id="btn-pick-target" data-i18n="pick">Pick on globe</button><button id="btn-relocate" class="primary" data-i18n="apply">Apply</button></div>
+      </fieldset>
+      <fieldset><legend data-i18n="shape">Shape and terrain</legend>
+        <div class="row"><label class="field"><span data-i18n="rotate">Rotate °</span><input id="rot-deg" type="number" step="any" value="45"></label><button id="btn-rotate" data-i18n="apply">Apply</button></div>
+        <div class="row"><label class="field"><span data-i18n="scale">Scale ×</span><input id="scale" type="number" step="any" min="0.1" max="10" value="1.5"></label><button id="btn-resize" data-i18n="apply">Apply</button></div>
+        <div class="row"><label class="field"><span data-i18n="buffer">Grow/shrink coast (km)</span><input id="buf-km" type="number" step="any" value="100"></label><button id="btn-buffer" data-i18n="apply">Apply</button></div>
+        <div class="row">
+          <label class="field"><span data-i18n="elev_off">Elevation +m</span><input id="terr-off" type="number" step="any" value="500"></label>
+          <label class="field"><span data-i18n="elev_scale">Relief ×</span><input id="terr-scale" type="number" step="any" min="0" value="1"></label>
+          <button id="btn-terrain" data-i18n="apply">Apply</button>
+        </div>
+      </fieldset>
+      <fieldset><legend data-i18n="create">Create a landmass</legend>
+        <input id="new-name" placeholder="Name" data-i18n-ph="name">
+        <div class="row"><label class="field"><span data-i18n="population">Population</span><input id="new-pop" type="number" min="0" value="0"></label>
+          <label class="field"><span data-i18n="elev_mean">Mean elevation (m)</span><input id="new-elev" type="number" value="200"></label></div>
+        <div class="row"><button id="btn-draw" data-i18n="draw">Draw on globe</button><button id="btn-draw-finish" class="primary" data-i18n="finish">Finish</button><button id="btn-draw-cancel" data-i18n="cancel">Cancel</button></div>
+      </fieldset>
+      <div class="row"><button id="btn-merge" data-i18n="merge">Merge selected</button><button id="btn-remove" class="danger" data-i18n="remove">Remove selected</button></div>
+      <details open><summary data-i18n="history">Change history</summary><ol id="history-list" class="log"></ol></details>
+    </section>
+
+    <section id="panel-simulate" class="panel">
+      <div class="row">
+        <label class="field"><span data-i18n="mode">Mode</span>
+          <select id="sim-mode"><option value="instant_analysis" data-i18n="m_instant">Instant analysis</option><option value="scientific_simulation" data-i18n="m_sci">Scientific simulation</option><option value="ai_prediction" data-i18n="m_ai">AI prediction</option></select></label>
+        <label class="field"><span data-i18n="horizon">Years ahead</span><input id="sim-horizon" type="number" min="0" max="1000" value="20"></label>
+      </div>
+      <div class="row"><button id="btn-run" class="primary wide" data-i18n="run">Run simulation</button></div>
+      <progress id="sim-progress" max="1" value="0" hidden></progress>
+      <div id="sim-msg" class="muted"></div>
+      <div id="sim-banner" class="banner" hidden data-i18n="stale">The world changed after this run: results are outdated.</div>
+      <div id="sim-summary"></div>
+      <fieldset><legend data-i18n="map_metric">Map metric</legend>
+        <select id="metric"></select>
+        <select id="metric-source"><option value="delta" data-i18n="s_delta">Change vs original</option><option value="scenario" data-i18n="s_scenario">Scenario value</option><option value="baseline" data-i18n="s_baseline">Original value</option></select>
+      </fieldset>
+      <fieldset><legend data-i18n="timeline">Timeline of selected regions</legend>
+        <button id="btn-timeline" data-i18n="run_timeline">Compute 1 / 10 / 50 / 100 years</button>
+        <div id="chart-timeline" class="chart"></div>
+      </fieldset>
+    </section>
+
+    <section id="panel-insights" class="panel">
+      <div class="row"><button id="btn-impact" class="primary wide" data-i18n="impact">Analyse impact</button></div>
+      <div id="impact-overview"></div>
+      <div id="chart-impact" class="chart"></div>
+      <div id="impact-details"></div>
+      <fieldset><legend data-i18n="explain">Explain results</legend>
+        <input id="explain-q" data-i18n-ph="ask" placeholder="Ask a question (optional)">
+        <div class="row"><button id="btn-explain" class="primary" data-i18n="explain_btn">Explain</button></div>
+        <div id="explain-out" class="card muted"></div>
+      </fieldset>
+      <fieldset><legend data-i18n="predict">Instant what-if (AI emulator)</legend>
+        <button id="btn-predict" data-i18n="predict_btn">Pick a target for the selected region</button>
+        <div id="predict-out"></div>
+      </fieldset>
+    </section>
+
+    <section id="panel-scenarios" class="panel">
+      <fieldset><legend data-i18n="new_sc">New scenario</legend>
+        <input id="sc-name" data-i18n-ph="name" placeholder="Name">
+        <input id="sc-desc" data-i18n-ph="desc" placeholder="Description">
+        <input id="sc-tags" data-i18n-ph="tags" placeholder="tags, comma separated">
+        <div class="row"><button id="btn-sc-create" data-i18n="from_original">From original Earth</button><button id="btn-sc-create-current" class="primary" data-i18n="from_current">From current world</button></div>
+      </fieldset>
+      <div class="row"><button id="btn-sc-save" data-i18n="save_active">Save active</button><button id="btn-sc-compare" data-i18n="compare">Compare checked</button>
+        <label class="button small"><span data-i18n="import">Import</span><input id="sc-import" type="file" accept=".json,application/json" hidden></label></div>
+      <ul id="sc-list" class="list"></ul>
+      <div id="compare-out"></div>
+      <div id="chart-compare" class="chart"></div>
+    </section>
+  </aside>
+
+  <main id="stage">
+    <div id="globe"></div>
+    <div id="legend" hidden><canvas id="legend-canvas" width="220" height="12"></canvas>
+      <div class="legend-labels"><span id="legend-min"></span><span id="legend-title"></span><span id="legend-max"></span></div></div>
+    <div id="hint" hidden></div>
+  </main>
+</div>
+
+<div id="loading"><div><div class="spinner"></div><p id="loading-msg">Loading…</p></div></div>
+<dialog id="dlg"><h3 id="dlg-title"></h3><div id="dlg-body"></div><div id="dlg-buttons" class="row"></div></dialog>
+<div id="toasts"></div>
+</body>
+</html>

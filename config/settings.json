@@ -1,0 +1,276 @@
+{
+  "_note": "World Simulator main configuration. Secrets are NEVER stored here; use environment variables (.env).",
+
+  "app": {
+    "name": "World Simulator",
+    "description": "Interactive Earth Digital Twin & World Scenario Platform",
+    "version": "0.1.0",
+    "environment": "development",
+    "debug": true
+  },
+
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8000,
+    "reload": true,
+    "cors_allowed_origins": [
+      "http://localhost:8000",
+      "http://127.0.0.1:8000",
+      "http://localhost:5500",
+      "http://127.0.0.1:5500"
+    ],
+    "request_timeout_seconds": 60,
+    "max_upload_size_mb": 25,
+    "serve_frontend_static": true,
+    "frontend_dir": "frontend"
+  },
+
+  "frontend": {
+    "_note": "Cesium ion token is read from env var CESIUM_ION_TOKEN.",
+    "cesium": {
+      "ion_token_env": "CESIUM_ION_TOKEN",
+      "base_layer": "natural_earth_ii",
+      "terrain": "world_terrain",
+      "enable_lighting": true,
+      "enable_atmosphere": true,
+      "default_camera": { "longitude": 151.2093, "latitude": -33.8688, "height_m": 15000000 }
+    },
+    "default_layers": ["countries", "coastlines"],
+    "max_features_per_layer": 5000
+  },
+
+  "geographic": {
+    "_note": "WGS84 for storage and display; equal-area projection for area and distance calculations.",
+    "storage_crs": "EPSG:4326",
+    "equal_area_crs": "EPSG:6933",
+    "default_transform_mode": "rigid_relocation",
+    "available_transform_modes": ["rigid_relocation", "shape_edit"],
+    "geometry_simplify_tolerance_deg": 0.01,
+    "max_rotation_degrees": 360,
+    "scale_limits": { "min": 0.1, "max": 10.0 }
+  },
+
+  "validation": {
+    "check_invalid_geometry": true,
+    "auto_repair_geometry": true,
+    "check_polygon_overlap": true,
+    "overlap_policy": "ask_user",
+    "_overlap_policy_options": ["ask_user", "keep_original", "keep_moved", "merge", "reject"],
+    "min_overlap_area_km2": 1.0,
+    "check_coordinate_range": true,
+    "check_land_ocean_consistency": true,
+    "check_data_completeness": true,
+    "required_region_fields": ["region_id", "region_type", "geometry", "coordinates"]
+  },
+
+  "data_sources": {
+    "_note": "All data is fetched online. Each source has a cache TTL and a fallback strategy.",
+    "natural_earth": {
+      "enabled": true,
+      "type": "dataset",
+      "provides": ["countries", "continents", "coastlines", "rivers", "lakes", "plate_boundaries"],
+      "base_url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson",
+      "datasets": {
+        "countries": "ne_110m_admin_0_countries.geojson",
+        "countries_detailed": "ne_50m_admin_0_countries.geojson",
+        "coastlines": "ne_110m_coastline.geojson",
+        "rivers": "ne_110m_rivers_lake_centerlines.geojson",
+        "lakes": "ne_110m_lakes.geojson",
+        "populated_places": "ne_110m_populated_places.geojson"
+      },
+      "license": "Public domain",
+      "cache_ttl_hours": 720
+    },
+    "openstreetmap": {
+      "enabled": true,
+      "type": "api",
+      "provides": ["roads", "cities", "infrastructure"],
+      "overpass_url": "https://overpass-api.de/api/interpreter",
+      "timeout_seconds": 90,
+      "max_requests_per_minute": 10,
+      "license": "ODbL",
+      "cache_ttl_hours": 168
+    },
+    "nasa_earthdata": {
+      "enabled": false,
+      "type": "api",
+      "provides": ["satellite", "environment", "elevation"],
+      "cmr_search_url": "https://cmr.earthdata.nasa.gov/search",
+      "token_env": "NASA_EARTHDATA_TOKEN",
+      "cache_ttl_hours": 168
+    },
+    "copernicus": {
+      "enabled": false,
+      "type": "api",
+      "provides": ["climate", "land", "ocean"],
+      "cds_api_url": "https://cds.climate.copernicus.eu/api",
+      "api_key_env": "COPERNICUS_CDS_KEY",
+      "cache_ttl_hours": 720
+    },
+    "worldpop": {
+      "enabled": false,
+      "type": "api",
+      "provides": ["population"],
+      "rest_url": "https://hub.worldpop.org/rest/data",
+      "default_year": 2020,
+      "cache_ttl_hours": 720
+    },
+    "world_bank": {
+      "enabled": true,
+      "type": "api",
+      "provides": ["gdp", "economy", "social_indicators"],
+      "base_url": "https://api.worldbank.org/v2",
+      "format": "json",
+      "per_page": 300,
+      "indicators": {
+        "gdp_current_usd": "NY.GDP.MKTP.CD",
+        "gdp_per_capita": "NY.GDP.PCAP.CD",
+        "population_total": "SP.POP.TOTL",
+        "urban_population_pct": "SP.URB.TOTL.IN.ZS",
+        "agriculture_value_added_pct": "NV.AGR.TOTL.ZS",
+        "birth_rate": "SP.DYN.CBRT.IN",
+        "death_rate": "SP.DYN.CDRT.IN"
+      },
+      "cache_ttl_hours": 168
+    },
+    "noaa": {
+      "enabled": false,
+      "type": "api",
+      "provides": ["ocean", "atmosphere"],
+      "base_url": "https://www.ncei.noaa.gov",
+      "token_env": "NOAA_API_TOKEN",
+      "cache_ttl_hours": 168
+    }
+  },
+
+  "http_client": {
+    "timeout_seconds": 30,
+    "max_retries": 3,
+    "retry_backoff_seconds": 2,
+    "user_agent": "WorldSimulator/0.1 (+https://github.com/your-username/world-simulator)",
+    "verify_ssl": true,
+    "fallback_on_failure": true
+  },
+
+  "cache": {
+    "_note": "In-memory TTL cache only. Data is lost on restart by design.",
+    "backend": "memory",
+    "default_ttl_seconds": 3600,
+    "max_entries": 256,
+    "max_memory_mb": 256
+  },
+
+  "simulation": {
+    "default_mode": "instant_analysis",
+    "modes": {
+      "instant_analysis": {
+        "description": "Fast heuristic and statistical estimates",
+        "max_runtime_seconds": 15,
+        "async": false
+      },
+      "scientific_simulation": {
+        "description": "Numerical and mathematical models",
+        "max_runtime_seconds": 300,
+        "async": true
+      },
+      "ai_prediction": {
+        "description": "Machine learning based prediction",
+        "max_runtime_seconds": 120,
+        "async": true
+      }
+    },
+    "modules": {
+      "climate": { "enabled": true, "depends_on": ["geographic"], "resolution_deg": 1.0 },
+      "ocean": { "enabled": true, "depends_on": ["geographic", "climate"], "resolution_deg": 2.0 },
+      "hydrology": { "enabled": true, "depends_on": ["geographic", "climate"], "resolution_deg": 1.0 },
+      "geology": { "enabled": true, "depends_on": ["geographic"], "resolution_deg": 1.0 },
+      "ecosystem": { "enabled": true, "depends_on": ["climate", "hydrology"], "resolution_deg": 1.0 },
+      "population": { "enabled": true, "depends_on": ["geographic", "climate", "ecosystem"], "resolution_deg": 0.5 },
+      "infrastructure": { "enabled": true, "depends_on": ["geographic", "population"], "resolution_deg": 0.5 },
+      "economy": { "enabled": true, "depends_on": ["population", "ecosystem", "infrastructure"], "resolution_deg": null },
+      "geopolitics": { "enabled": true, "depends_on": ["economy", "geographic"], "resolution_deg": null }
+    },
+    "coupling": {
+      "_note": "Modules can influence each other in loops; iterate until change falls below tolerance.",
+      "allow_feedback_loops": true,
+      "max_iterations": 5,
+      "convergence_tolerance": 0.01
+    },
+    "heavy_task_policy": {
+      "run_in_background": true,
+      "max_concurrent_jobs": 2,
+      "job_result_ttl_minutes": 60
+    }
+  },
+
+  "time": {
+    "default_horizon_years": 10,
+    "available_horizons_years": [1, 10, 50, 100],
+    "step_years": 1,
+    "max_reliable_horizon_years": {
+      "climate": 100,
+      "ocean": 50,
+      "ecosystem": 50,
+      "population": 50,
+      "economy": 20,
+      "geopolitics": 10
+    }
+  },
+
+  "uncertainty": {
+    "enabled": true,
+    "method": "monte_carlo",
+    "samples": 100,
+    "confidence_levels": ["low", "medium", "high"],
+    "report_assumptions": true,
+    "report_data_sources": true,
+    "report_resolution": true
+  },
+
+  "analysis": {
+    "ai_enabled": false,
+    "model_dir": null,
+    "device": "cpu",
+    "random_seed": 42,
+    "comparison_metrics": ["area_km2", "population", "gdp", "mean_temperature", "precipitation"]
+  },
+
+  "scenarios": {
+    "_note": "Scenarios are saved as JSON. Local filesystem is temporary on Render free tier; use object storage for persistence.",
+    "storage_backend": "local_json",
+    "_storage_backend_options": ["local_json", "object_storage"],
+    "local_dir": "scenarios_data",
+    "object_storage": {
+      "provider": "s3_compatible",
+      "endpoint_url_env": "OBJECT_STORAGE_ENDPOINT",
+      "bucket_env": "OBJECT_STORAGE_BUCKET",
+      "access_key_env": "OBJECT_STORAGE_ACCESS_KEY",
+      "secret_key_env": "OBJECT_STORAGE_SECRET_KEY",
+      "region_env": "OBJECT_STORAGE_REGION"
+    },
+    "max_scenarios": 100,
+    "max_scenario_size_mb": 20,
+    "autosave": true,
+    "export_formats": ["json", "geojson", "csv"],
+    "schema_version": 1
+  },
+
+  "limits": {
+    "max_regions_selected": 20,
+    "max_compare_scenarios": 4,
+    "rate_limit_per_minute": 120
+  },
+
+  "logging": {
+    "level": "INFO",
+    "format": "%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+    "log_to_file": false,
+    "log_file": "world_simulator.log"
+  },
+
+  "deployment": {
+    "platform": "render",
+    "health_check_path": "/api/health",
+    "workers": 1
+  }
+}

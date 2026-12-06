@@ -1,0 +1,39 @@
+# ---- secrets and local configuration --------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# ---- Python ----------------------------------------------------------------------------------
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+# ---- World Simulator runtime files ------------------------------------------------------------
+.run/
+scenarios_data/
+scen_*/
+*.log
+*.tmp
+*.bak
+
+# ---- editors and OS ---------------------------------------------------------------------------
+.DS_Store
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+
+# ---- Node (only if you add frontend tooling later) ----------------------------------------------
+node_modules/

@@ -1,0 +1,54 @@
+# ==========================================================
+# World Simulator - Python dependencies (Python 3.12)
+# Create venv:  python -m venv .venv
+# Activate:     .venv\Scripts\activate   (Windows)
+#               source .venv/bin/activate (macOS/Linux)
+# Install:      pip install -r requirements.txt
+# ==========================================================
+
+# --- Web backend ---
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.8
+python-multipart>=0.0.9      # file uploads (scenario import)
+orjson>=3.10                 # fast JSON serialization
+
+# --- HTTP client for external data APIs ---
+httpx>=0.27                  # async requests to Natural Earth, World Bank, etc.
+requests>=2.32               # simple downloads / fallback
+cachetools>=5.4              # in-memory TTL cache
+
+# --- GIS / geospatial ---
+geopandas>=1.0
+shapely>=2.0
+pyproj>=3.6                  # CRS transforms (EPSG:4326 <-> projected)
+fiona>=1.10                  # vector I/O (GeoJSON, GeoPackage)
+pyogrio>=0.9                 # faster vector I/O backend for GeoPandas
+rasterio>=1.4,<1.5                # GeoTIFF read/write
+rtree>=1.3                   # spatial index (overlap detection)
+
+# --- Scientific computing ---
+numpy>=2.0
+scipy>=1.14
+pandas>=2.2
+xarray>=2024.6
+netCDF4>=1.7                 # NetCDF read/write
+h5netcdf>=1.3
+h5py>=3.11                    # alternative NetCDF backend
+dask>=2024.8                 # chunked processing of large rasters
+networkx>=3.3                # transport / trade network analysis
+
+# --- Agent-based and statistical modeling ---
+mesa>=3.0                    # agent-based population simulation
+statsmodels>=0.14
+
+# --- Machine learning ---
+scikit-learn>=1.5
+torch>=2.4                   # see note below for CPU-only install
+
+# --- Visualization (server-side / export) ---
+plotly>=5.23
+
+# --- Utilities ---
+python-dotenv>=1.0
+tqdm>=4.66
