@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: world-simulator
+    runtime: python
+    plan: free
+    region: singapore
+    autoDeploy: true
+    buildCommand: "pip install --upgrade pip && pip install --only-binary :all: -r requirements-render.txt"
+    startCommand: "uvicorn backend.main:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips='*'"
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: PRELOAD_EARTH
+        value: "true"
+      - key: ANALYSIS_AI_ENABLED
+        value: "true"
+      - key: ANALYSIS_LANGUAGE
+        value: en
+      - key: OLLAMA_ENABLED
+        value: "false"
+      - key: API_KEY
+        generateValue: true
